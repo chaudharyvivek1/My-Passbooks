@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>My-Passbooks — Passbooks with IN/OUT transactions, in the browser.</title>
+<meta name="description" content="A passbook web app: named passbooks, IN and OUT transactions with a running total, a recycle bin for deletes — Next.js 16, React 19, Material UI 9 and MySQL." />
+<link rel="stylesheet" href="site/site.css" />
+<script>try{var t=localStorage.getItem('docs-theme');document.documentElement.dataset.theme=(t==='light'||(!t&&matchMedia('(prefers-color-scheme: light)').matches))?'light':'dark';}catch(e){}</script>
+</head>
+<body data-page="index">
+<header class="top">
+  <a class="brand" href="index.html"><span class="dot"></span>My-Passbooks</a>
+  <span class="tagline">Passbooks with IN/OUT transactions, in the browser.</span>
+  <input id="q" type="search" placeholder="Filter pages…" aria-label="Filter pages" />
+  <a class="gh" href="https://github.com/chaudharyvivek1/My-Passbooks" target="_blank" rel="noreferrer">GitHub ↗</a>
+  <button id="theme" type="button" aria-label="Toggle light and dark theme">◐</button>
+</header>
+<div class="layout">
+  <nav class="side" id="side"><div class="group" data-group="Home">
+  <p class="group-title">Home</p>
+  <ul><li><a href="docs-index.html" data-slug="docs-index">All pages</a></li><li><a href="index.html" data-slug="index">My-Passbooks</a></li></ul>
+</div>
+<div class="group" data-group="docs">
+  <p class="group-title">Docs</p>
+  <ul><li><a href="api.html" data-slug="api">API reference</a></li></ul>
+</div></nav>
+  <main class="content">
+    <section class="hero">
+  <p class="eyebrow">JavaScript · 2 pages</p>
+  <h1>My-Passbooks</h1>
+  <p class="lead">A passbook web app: named passbooks, IN and OUT transactions with a running total, a recycle bin for deletes — Next.js 16, React 19, Material UI 9 and MySQL.</p>
+  <div class="cta">
+    <a class="btn primary" href="https://github.com/chaudharyvivek1/My-Passbooks" target="_blank" rel="noreferrer">Repository on GitHub ↗</a>
+    <a class="btn" href="docs-index.html">Browse all 2 pages</a>
+  </div>
+</section><article class="md">
+<p>A passbook web app: create named passbooks (account books), record <strong>IN</strong> and <strong>OUT</strong>
+transactions against each one, and read the running totals at a glance. Deletes are
+soft — a passbook goes to a recycle bin first, where it can be restored or removed for
+good.</p>
+<p><strong>Docs site:</strong> <a href="https://chaudharyvivek1.github.io/My-Passbooks/">https://chaudharyvivek1.github.io/My-Passbooks/</a></p>
+<p>Built with Next.js 16 (App Router), React 19, Material UI 9 and MySQL.</p>
+<hr>
+<h2>What it does</h2>
+<ul>
+<li><strong>Dashboard (<code>/</code>)</strong> — the list of passbooks as cards, a create dialog, a recycle bin
+for deleted passbooks (restore or delete permanently), and per-passbook totals.</li>
+<li><strong>Passbook (<code>/list/[id]</code>)</strong> — add a transaction (description, amount, type IN/OUT),
+see the table of transactions with IN / OUT chips, and the totals row.</li>
+<li><strong>Recycle bin</strong> — <code>isDeleted = TRUE</code> on the <code>lists</code> row instead of a delete; a hard
+delete removes the passbook <em>and</em> its transactions.</li>
+</ul>
+<h2>Stack</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Next.js 16, App Router</td>
+<td>pages in <code>app/</code>, API route handlers in <code>app/api/</code></td>
+</tr>
+<tr>
+<td>React 19</td>
+<td>client components (<code>&#39;use client&#39;</code>) for the dashboard and the passbook page</td>
+</tr>
+<tr>
+<td>Material UI 9</td>
+<td><code>@mui/material</code>, <code>@mui/material-nextjs</code>, <code>@mui/icons-material</code></td>
+</tr>
+<tr>
+<td>MySQL</td>
+<td><code>mysql2/promise</code> connection pool in <code>app/lib/db.js</code></td>
+</tr>
+</tbody></table></div>
+<h2>Run it</h2>
+<pre><code class="language-bash">npm install
+
+# .env.local
+MYSQL_URI=&quot;mysql://user:password@host:3306/dbname&quot;
+
+npm run dev      # http://localhost:3000
+</code></pre>
+<p><code>app/lib/db.js</code> throws at import time if <code>MYSQL_URI</code> is missing, so the app will not
+start without a database.</p>
+<h3>Tables</h3>
+<p>The queries in <code>app/api/**</code> expect these two tables:</p>
+<pre><code class="language-sql">CREATE TABLE lists (
+  id        INT AUTO_INCREMENT PRIMARY KEY,
+  name      VARCHAR(255) NOT NULL,
+  isDeleted BOOLEAN DEFAULT FALSE
+);
+
+CREATE TABLE transactions (
+  id          INT AUTO_INCREMENT PRIMARY KEY,
+  listId      INT NOT NULL,
+  date        DATE,
+  description VARCHAR(255) NOT NULL,
+  amount      DECIMAL(12, 2) NOT NULL,
+  type        ENUM(&#39;in&#39;, &#39;out&#39;) NOT NULL,
+  FOREIGN KEY (listId) REFERENCES lists(id)
+);
+</code></pre>
+<h2>API</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>GET</code></td>
+<td><code>/api/lists</code></td>
+<td>active passbooks (<code>?deleted=true</code> returns the recycle bin)</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/lists</code></td>
+<td>create <code>{ name }</code></td>
+</tr>
+<tr>
+<td><code>PUT</code></td>
+<td><code>/api/lists</code></td>
+<td>restore <code>{ ids: [...], restore: true }</code></td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td><code>/api/lists</code></td>
+<td>soft delete <code>{ ids }</code>, or hard delete with <code>{ ids, hard: true }</code></td>
+</tr>
+<tr>
+<td><code>PUT</code></td>
+<td><code>/api/lists/[id]</code></td>
+<td>rename <code>{ name }</code>, or restore <code>{ restore: true }</code></td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td><code>/api/lists/[id]</code></td>
+<td>soft delete, or hard delete with <code>?hard=true</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/transactions</code></td>
+<td>all (<code>?listId=&lt;id&gt;</code> for one passbook)</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/transactions</code></td>
+<td>create <code>{ listId, date, description, amount, type }</code></td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td><code>/api/transactions/[id]</code></td>
+<td>delete one transaction</td>
+</tr>
+</tbody></table></div>
+<p>Details and payloads: <a href="api.html">docs/API.md</a>.</p>
+<h2>Repository layout</h2>
+<pre><code>app/
+  page.js                  dashboard: passbooks, create dialog, recycle bin
+  list/[id]/page.js        one passbook: add + list transactions, totals
+  api/lists/route.js       GET, POST, PUT (restore), DELETE (soft / hard)
+  api/lists/[id]/route.js  PUT (rename, restore), DELETE (soft / hard)
+  api/transactions/route.js       GET (?listId=), POST
+  api/transactions/[id]/route.js  DELETE
+  lib/db.js                mysql2 connection pool (MYSQL_URI)
+  lib/mongodb.js           MongoDB client — present, but no route imports it
+  componet/                Sidebar, TopNav, AppLayout (the folder name is spelled &quot;componet&quot;)
+  theme.js, MUIProvider.js Material UI theme + provider
+docs/
+  index.html, *.html       the docs site (built by `node docs/site/build.mjs`)
+  API.md                   endpoint reference
+  site/                    the site generator + config
+</code></pre>
+<h2>Notes</h2>
+<ul>
+<li><code>mongodb</code> is in <code>package.json</code> and <code>app/lib/mongodb.js</code> is in the tree, but the API
+routes read MySQL through <code>app/lib/db.js</code> — the Mongo client is not imported anywhere.</li>
+<li>There is no authentication: anyone who can reach the app can read and change the data.
+Put it behind a private network or add auth before exposing it.</li>
+<li><code>app/componet/</code> is the folder name in the repository (not a typo introduced here).</li>
+</ul>
+</article>
+    <footer class="foot">
+      <a href="https://github.com/chaudharyvivek1/My-Passbooks/blob/main/README.md">Edit README.md on GitHub</a>
+      <span>·</span>
+      <a href="https://github.com/chaudharyvivek1/My-Passbooks/tree/main/docs">All docs in the repository</a>
+    </footer>
+  </main>
+</div>
+<script src="site/site.js" defer></script>
+</body>
+</html>

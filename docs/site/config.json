@@ -1,0 +1,10 @@
+{
+  "name": "My-Passbooks",
+  "tagline": "Passbooks with IN/OUT transactions, in the browser.",
+  "description": "A passbook web app: named passbooks, IN and OUT transactions with a running total, a recycle bin for deletes — Next.js 16, React 19, Material UI 9 and MySQL.",
+  "repo": "chaudharyvivek1/My-Passbooks",
+  "accent": "#14b8a6",
+  "language": "JavaScript",
+  "maxDepth": 2,
+  "maxPages": 40
+}

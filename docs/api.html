@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>API reference · My-Passbooks</title>
+<meta name="description" content="A passbook web app: named passbooks, IN and OUT transactions with a running total, a recycle bin for deletes — Next.js 16, React 19, Material UI 9 and MySQL." />
+<link rel="stylesheet" href="site/site.css" />
+<script>try{var t=localStorage.getItem('docs-theme');document.documentElement.dataset.theme=(t==='light'||(!t&&matchMedia('(prefers-color-scheme: light)').matches))?'light':'dark';}catch(e){}</script>
+</head>
+<body data-page="api">
+<header class="top">
+  <a class="brand" href="index.html"><span class="dot"></span>My-Passbooks</a>
+  <span class="tagline">Passbooks with IN/OUT transactions, in the browser.</span>
+  <input id="q" type="search" placeholder="Filter pages…" aria-label="Filter pages" />
+  <a class="gh" href="https://github.com/chaudharyvivek1/My-Passbooks" target="_blank" rel="noreferrer">GitHub ↗</a>
+  <button id="theme" type="button" aria-label="Toggle light and dark theme">◐</button>
+</header>
+<div class="layout">
+  <nav class="side" id="side"><div class="group" data-group="Home">
+  <p class="group-title">Home</p>
+  <ul><li><a href="docs-index.html" data-slug="docs-index">All pages</a></li><li><a href="index.html" data-slug="index">My-Passbooks</a></li></ul>
+</div>
+<div class="group" data-group="docs">
+  <p class="group-title">Docs</p>
+  <ul><li><a href="api.html" data-slug="api">API reference</a></li></ul>
+</div></nav>
+  <main class="content">
+    <p class="crumbs"><a href="index.html">My-Passbooks</a> / docs</p>
+<article class="md"><h1>API reference</h1>
+<p>Every endpoint is a Next.js App Router route handler under <code>app/api/</code>, and every one of
+them talks to MySQL through the <code>mysql2/promise</code> pool in <code>app/lib/db.js</code>. Rows come back
+with <code>id</code> as a string and <code>amount</code> as a number (mysql2 returns <code>DECIMAL</code> as text, so the
+transaction routes parse it).</p>
+<p>Errors are <code>{ &quot;error&quot;: &quot;...&quot; }</code> with status <code>400</code> for a missing field and <code>500</code> for a
+database failure.</p>
+<hr>
+<h2><code>GET /api/lists</code></h2>
+<p>Returns the passbooks.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Query</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>—</td>
+<td><code>isDeleted = FALSE OR isDeleted IS NULL</code></td>
+</tr>
+<tr>
+<td><code>?deleted=true</code></td>
+<td>the recycle bin: <code>isDeleted = TRUE</code></td>
+</tr>
+</tbody></table></div>
+<pre><code class="language-json">[{ &quot;id&quot;: &quot;1&quot;, &quot;name&quot;: &quot;Home&quot;, &quot;isDeleted&quot;: 0 }]
+</code></pre>
+<h2><code>POST /api/lists</code></h2>
+<p>Body <code>{ &quot;name&quot;: &quot;Home&quot; }</code> → <code>201</code> with <code>{ &quot;id&quot;: &quot;1&quot;, &quot;name&quot;: &quot;Home&quot; }</code>.
+<code>400</code> when <code>name</code> is missing.</p>
+<h2><code>PUT /api/lists</code></h2>
+<p>Restore passbooks from the recycle bin.</p>
+<pre><code class="language-json">{ &quot;ids&quot;: [&quot;1&quot;, &quot;4&quot;], &quot;restore&quot;: true }
+</code></pre>
+<p>→ <code>{ &quot;success&quot;: true, &quot;count&quot;: 2 }</code>.</p>
+<h2><code>DELETE /api/lists</code></h2>
+<p>Soft delete by default, hard delete on request.</p>
+<pre><code class="language-json">{ &quot;ids&quot;: [&quot;1&quot;, &quot;4&quot;] }                 // isDeleted = TRUE
+{ &quot;ids&quot;: [&quot;1&quot;, &quot;4&quot;], &quot;hard&quot;: true }   // deletes the passbooks and their transactions
+</code></pre>
+<p>→ <code>{ &quot;success&quot;: true, &quot;count&quot;: 2 }</code>.</p>
+<h2><code>PUT /api/lists/[id]</code></h2>
+<p>Rename, or restore a single passbook.</p>
+<pre><code class="language-json">{ &quot;name&quot;: &quot;Home 2026&quot; }
+{ &quot;restore&quot;: true }
+</code></pre>
+<p>→ <code>{ &quot;success&quot;: true }</code>. <code>400</code> when neither <code>name</code> nor <code>restore</code> is given.</p>
+<h2><code>DELETE /api/lists/[id]</code></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Query</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>—</td>
+<td>soft delete: <code>isDeleted = TRUE</code></td>
+</tr>
+<tr>
+<td><code>?hard=true</code></td>
+<td>deletes the transactions for this list, then the list itself</td>
+</tr>
+</tbody></table></div>
+<h2><code>GET /api/transactions</code></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Query</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>—</td>
+<td>the newest 100 transactions, <code>ORDER BY id DESC</code></td>
+</tr>
+<tr>
+<td><code>?listId=&lt;id&gt;</code></td>
+<td>every transaction of that passbook</td>
+</tr>
+</tbody></table></div>
+<pre><code class="language-json">[{ &quot;id&quot;: &quot;9&quot;, &quot;listId&quot;: 1, &quot;date&quot;: &quot;2026-01-14&quot;, &quot;description&quot;: &quot;Rent&quot;, &quot;amount&quot;: 12000, &quot;type&quot;: &quot;out&quot; }]
+</code></pre>
+<h2><code>POST /api/transactions</code></h2>
+<pre><code class="language-json">{ &quot;listId&quot;: &quot;1&quot;, &quot;date&quot;: &quot;2026-01-14&quot;, &quot;description&quot;: &quot;Rent&quot;, &quot;amount&quot;: 12000, &quot;type&quot;: &quot;out&quot; }
+</code></pre>
+<p><code>listId</code>, <code>description</code>, <code>amount</code> and <code>type</code> are required (<code>type</code> is <code>in</code> or <code>out</code>).
+<code>amount</code> is parsed with <code>parseFloat</code>. → <code>201</code> with the created row.</p>
+<h2><code>DELETE /api/transactions/[id]</code></h2>
+<p>Deletes one transaction → <code>{ &quot;success&quot;: true }</code>.</p>
+<hr>
+<h2>Data model</h2>
+<pre><code class="language-sql">CREATE TABLE lists (
+  id        INT AUTO_INCREMENT PRIMARY KEY,
+  name      VARCHAR(255) NOT NULL,
+  isDeleted BOOLEAN DEFAULT FALSE
+);
+
+CREATE TABLE transactions (
+  id          INT AUTO_INCREMENT PRIMARY KEY,
+  listId      INT NOT NULL,
+  date        DATE,
+  description VARCHAR(255) NOT NULL,
+  amount      DECIMAL(12, 2) NOT NULL,
+  type        ENUM(&#39;in&#39;, &#39;out&#39;) NOT NULL,
+  FOREIGN KEY (listId) REFERENCES lists(id)
+);
+</code></pre>
+<p><code>isDeleted</code> is the whole recycle bin: nothing is removed until a hard delete, and a hard
+delete of a passbook removes its transactions first.</p>
+</article>
+    <footer class="foot">
+      <a href="https://github.com/chaudharyvivek1/My-Passbooks/blob/main/docs/API.md">Edit docs/API.md on GitHub</a>
+      <span>·</span>
+      <a href="https://github.com/chaudharyvivek1/My-Passbooks/tree/main/docs">All docs in the repository</a>
+    </footer>
+  </main>
+</div>
+<script src="site/site.js" defer></script>
+</body>
+</html>
